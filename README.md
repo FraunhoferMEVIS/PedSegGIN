@@ -14,5 +14,5 @@ You need your deep learning model in ONNX format and the input image, which has 
 python apply_model.py --image_path <path_to_image> --model_path <path_to_model> --output_path <output_file_name>
 ```
 
-## Trained Model Access
-Trained models to be used with this script can be found at ...
+## Trained Models
+Trained models to be used with this script can be found in the folder `models`. They are tracked using git lfs and can be added as normal files. `.gitattributes` is configured to automatically track all `.onnx` models with git lfs.
