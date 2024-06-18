@@ -1,3 +1,0 @@
-totalsegmentator_v2_1p5mm_96x96x96_gin.onnx filter=lfs diff=lfs merge=lfs -text
-pediatric_ct_1p5mm_96x96x96.onnx filter=lfs diff=lfs merge=lfs -text
-pediatric_ct_1p5mm_96x96x96_gin.onnx filter=lfs diff=lfs merge=lfs -text
