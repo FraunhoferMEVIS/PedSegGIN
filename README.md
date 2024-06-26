@@ -1,5 +1,7 @@
 # monai-onnx-nnunet-inference
 
+**Not for clinical use, use for research only.**
+
 ## Setting up conda environment
 ```
 conda create -n monaionnxinference python=3.11
