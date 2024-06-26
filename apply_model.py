@@ -28,7 +28,7 @@ def onnx_inference(session, input_tensor):
 
 def create_inference_function(onnx_session):
     def onnx_inference_function(x):
-        x = np.array(x)
+        x = np.asarray(x)
         result_np = onnx_inference(onnx_session, x)
         result_np = result_np[0]
         result_torch = torch.Tensor(result_np)
@@ -57,7 +57,7 @@ def normalize_tensor(tensor, lower_perc=0, upper_perc=99.5):
 def run_inference(onnx_session, input_image, patch_size=(96, 96, 96)):
     inferer = SlidingWindowInferer(roi_size=patch_size,
                                    sw_batch_size=1,
-                                   overlap=0.25,
+                                   overlap=0.5,
                                    mode='gaussian',
                                    sw_device='cpu',
                                    device='cpu',
