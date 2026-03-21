@@ -34,7 +34,7 @@ def parse_arguments():
 
 
 def load_onnx_model(model_path):
-    session = ort.InferenceSession(model_path, providers=["CUDAExecutionProvider"])
+    session = ort.InferenceSession(model_path, providers=["CUDAExecutionProvider", "CPUExecutionProvider"])
     return session
 
 
@@ -64,7 +64,7 @@ def load_image(image_path):
 
 
 def convert_nifti_to_torch(nifti_image):
-    torch_tensor = torch.Tensor(np.array(nifti_image.dataobj))
+    torch_tensor = torch.Tensor(nifti_image.get_fdata())
     torch_tensor = torch_tensor.permute(2, 1, 0)
     torch_tensor = torch_tensor[None, None, :, :, :]
     return torch_tensor
@@ -97,7 +97,8 @@ def postprocess_output(output):
     output_thresholded = output.squeeze(dim=0)
     output_thresholded = torch.argmax(output_thresholded, dim=0).int()
     output_thresholded = output_thresholded.permute(2, 1, 0)
-    output_thresholded = np.array(output_thresholded)
+    output_thresholded = output_thresholded.to(dtype=torch.uint8)
+    output_thresholded = output_thresholded.numpy()
     return output_thresholded
 
 
