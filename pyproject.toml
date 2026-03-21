@@ -20,8 +20,18 @@ dependencies = [
 [project.scripts]
 pedseggin = "pedseggin.apply_model:main"
 
+[dependency-groups]
+dev = [
+    "pytest>=8.4.2",
+    "pytest-cov>=7.0.0",
+]
+
 [tool.setuptools]
 packages = ["pedseggin"]
+
+[tool.pytest.ini_options]
+addopts = "--cov=pedseggin --cov-report=term-missing --cov-report=xml"
+testpaths = ["tests"]
 
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu126" }]

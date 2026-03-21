@@ -1,0 +1,115 @@
+import runpy
+import sys
+
+import nibabel as nib
+import numpy as np
+import pytest
+import torch
+
+from pedseggin import apply_model
+from pedseggin.label_mappings import pediatric_ct_label_mapping
+
+
+class FakeInferenceInput:
+    name = "input_0"
+
+
+class FakeSession:
+    def __init__(self, model_path, providers):
+        self.model_path = model_path
+        self.providers = providers
+
+    def get_inputs(self):
+        return [FakeInferenceInput()]
+
+    def run(self, output_names, feed_dict):
+        input_tensor = next(iter(feed_dict.values()))
+        logits = np.concatenate(
+            [1.0 - input_tensor, input_tensor],
+            axis=1,
+        ).astype(np.float32)
+        return [logits]
+
+
+class FakeSlidingWindowInferer:
+    def __init__(self, **kwargs):
+        self.kwargs = kwargs
+
+    def __call__(self, inputs, network):
+        return network(inputs)
+
+
+@pytest.fixture
+def input_image(tmp_path):
+    image_data = np.linspace(0.0, 1.0, num=64, dtype=np.float32).reshape((4, 4, 4))
+    image = nib.Nifti1Image(image_data, np.eye(4))
+    image_path = tmp_path / "image.nii.gz"
+    nib.save(image, image_path)
+    return image_path
+
+
+def test_cli_pipeline_writes_expected_mask(monkeypatch, tmp_path, input_image):
+    output_path = tmp_path / "mask.nii.gz"
+    model_path = tmp_path / "model.onnx"
+    model_path.write_bytes(b"fake-model")
+
+    monkeypatch.setattr(apply_model.ort, "InferenceSession", FakeSession)
+    monkeypatch.setattr(apply_model.ort, "get_device", lambda: "CPU")
+    monkeypatch.setattr(apply_model, "SlidingWindowInferer", FakeSlidingWindowInferer)
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "pedseggin",
+            "--image_path",
+            str(input_image),
+            "--model_path",
+            str(model_path),
+            "--output_path",
+            str(output_path),
+            "--patch_size",
+            "(4, 4, 4)",
+        ],
+    )
+
+    apply_model.main()
+
+    written_mask = nib.load(output_path).get_fdata().astype(np.uint8)
+    source_image = nib.load(input_image).get_fdata()
+    expected_mask = (source_image >= np.median(source_image)).astype(np.uint8)
+
+    np.testing.assert_array_equal(written_mask, expected_mask)
+
+
+def test_module_entrypoint_delegates_to_main(monkeypatch):
+    calls = []
+
+    monkeypatch.setattr(apply_model, "main", lambda: calls.append("called"))
+
+    runpy.run_module("pedseggin", run_name="__main__")
+
+    assert calls == ["called"]
+
+
+def test_normalize_tensor_scales_values_between_zero_and_one():
+    tensor = torch.arange(8, dtype=torch.float32).reshape(1, 1, 2, 2, 2)
+
+    normalized = apply_model.normalize_tensor(tensor)
+
+    assert torch.isclose(normalized.min(), torch.tensor(0.0))
+    assert normalized.max() > 1.0
+    assert torch.isclose(torch.quantile(normalized, torch.tensor(0.995)), torch.tensor(1.0))
+
+
+def test_load_image_raises_for_missing_file(tmp_path):
+    missing_path = tmp_path / "missing_image.nii.gz"
+
+    with pytest.raises(ValueError, match="Image not found"):
+        apply_model.load_image(str(missing_path))
+
+
+def test_label_mapping_exposes_expected_organs():
+    assert pediatric_ct_label_mapping[0] == "Background"
+    assert pediatric_ct_label_mapping[17] == "Liver"
+    assert len(pediatric_ct_label_mapping) == 30

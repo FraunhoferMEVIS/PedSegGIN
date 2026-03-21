@@ -28,3 +28,14 @@ uv run pedseggin --image_path <path_to_image> --model_path <path_to_model> --out
 
 ## Trained Models
 Trained models to be used with this script can be found in the folder `models`. They are tracked using git lfs and can be added as normal files. `.gitattributes` is configured to automatically track all `.onnx` models with git lfs.
+
+## Running Tests
+
+Install the development dependencies and run the end-to-end test suite with coverage:
+
+```
+uv sync --group dev
+uv run pytest
+```
+
+The pytest configuration reports terminal coverage for `pedseggin` and also writes `coverage.xml` for CI integration.

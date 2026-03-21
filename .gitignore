@@ -24,3 +24,8 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
+
+# Test and coverage artifacts
+.pytest_cache/
+.coverage
+coverage.xml
