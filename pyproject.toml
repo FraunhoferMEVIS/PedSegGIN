@@ -7,6 +7,9 @@ name = "PedSegGIN"
 version = "0.1.0"
 description = "ONNX-based inference for pediatric CT and MRI segmentation with PedSegGIN models."
 readme = "README.md"
+authors = [
+  {name = "Kai Geissler"},
+]
 requires-python = ">=3.13"
 dependencies = [
     "monai==1.5.2",
