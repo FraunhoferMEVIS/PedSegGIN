@@ -1,7 +1,7 @@
-monai==1.3.0
-nibabel==5.2.1
-numpy==1.26.2
-onnxruntime-gpu==1.18.0
---extra-index-url https://download.pytorch.org/whl/cu118
-torch== 2.1.1
-tqdm==4.65.0
+monai==1.5.2
+nibabel==5.4.2
+numpy==2.4.3
+onnxruntime-gpu==1.24.4
+--extra-index-url https://download.pytorch.org/whl/cu126
+torch==2.8.0
+tqdm==4.67.3
