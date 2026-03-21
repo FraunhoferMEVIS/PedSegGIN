@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "PedSegGIN"
+version = "0.1.0"
+description = "ONNX-based inference for pediatric CT and MRI segmentation with PedSegGIN models."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "monai==1.5.2",
+    "nibabel==5.4.2",
+    "numpy==2.4.3",
+    "onnxruntime-gpu==1.24.4",
+    "torch==2.8.0",
+    "tqdm==4.67.3",
+]
+
+[project.scripts]
+pedseggin = "pedseggin.apply_model:main"
+
+[tool.setuptools]
+packages = ["pedseggin"]
+
+[tool.uv]
+index-url = "https://pypi.org/simple"
+extra-index-url = ["https://download.pytorch.org/whl/cu126"]

@@ -1,10 +1,11 @@
-import os
-import ast
 import argparse
-import torch
-import numpy as np
+import ast
+import os
+
 import nibabel as nib
+import numpy as np
 import onnxruntime as ort
+import torch
 from monai.inferers import SlidingWindowInferer
 
 
@@ -34,7 +35,10 @@ def parse_arguments():
 
 
 def load_onnx_model(model_path):
-    session = ort.InferenceSession(model_path, providers=["CUDAExecutionProvider", "CPUExecutionProvider"])
+    session = ort.InferenceSession(
+        model_path,
+        providers=["CUDAExecutionProvider", "CPUExecutionProvider"],
+    )
     return session
 
 
