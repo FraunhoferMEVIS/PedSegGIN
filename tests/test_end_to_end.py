@@ -7,7 +7,7 @@ import pytest
 import torch
 
 from pedseggin import apply_model
-from pedseggin.label_mappings import pediatric_ct_label_mapping
+from pedseggin.label_mappings import PEDIATRIC_CT_LABELS_BY_INDEX
 
 
 class FakeInferenceInput:
@@ -93,9 +93,9 @@ def test_module_entrypoint_delegates_to_main(monkeypatch):
 
 
 def test_normalize_tensor_scales_values_between_zero_and_one():
-    tensor = torch.arange(8, dtype=torch.float32).reshape(1, 1, 2, 2, 2)
+    image_tensor = torch.arange(8, dtype=torch.float32).reshape(1, 1, 2, 2, 2)
 
-    normalized = apply_model.normalize_tensor(tensor)
+    normalized = apply_model.normalize_intensity_tensor(image_tensor)
 
     assert torch.isclose(normalized.min(), torch.tensor(0.0))
     assert normalized.max() > 1.0
@@ -106,10 +106,10 @@ def test_load_image_raises_for_missing_file(tmp_path):
     missing_path = tmp_path / "missing_image.nii.gz"
 
     with pytest.raises(ValueError, match="Image not found"):
-        apply_model.load_image(str(missing_path))
+        apply_model.load_nifti_image(str(missing_path))
 
 
 def test_label_mapping_exposes_expected_organs():
-    assert pediatric_ct_label_mapping[0] == "Background"
-    assert pediatric_ct_label_mapping[17] == "Liver"
-    assert len(pediatric_ct_label_mapping) == 30
+    assert PEDIATRIC_CT_LABELS_BY_INDEX[0] == "Background"
+    assert PEDIATRIC_CT_LABELS_BY_INDEX[17] == "Liver"
+    assert len(PEDIATRIC_CT_LABELS_BY_INDEX) == 30

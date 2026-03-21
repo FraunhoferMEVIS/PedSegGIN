@@ -1,4 +1,4 @@
-pediatric_ct_label_mapping = {
+PEDIATRIC_CT_LABELS_BY_INDEX = {
     0: "Background",
     1: "Adrenal Left",
     2: "Adrenal Right",
