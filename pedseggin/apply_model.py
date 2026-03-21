@@ -1,15 +1,18 @@
 import argparse
 import ast
 import os
+from collections.abc import Callable
+from typing import cast
 
 import nibabel as nib
 import numpy as np
 import onnxruntime as ort
 import torch
 from monai.inferers import SlidingWindowInferer
+from nibabel.nifti1 import Nifti1Image
 
 
-def parse_arguments():
+def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Generate segmentation mask using ONNX model"
     )
@@ -34,7 +37,7 @@ def parse_arguments():
     return parser.parse_args()
 
 
-def load_onnx_model(model_path):
+def load_onnx_model(model_path: str) -> ort.InferenceSession:
     session = ort.InferenceSession(
         model_path,
         providers=["CUDAExecutionProvider", "CPUExecutionProvider"],
@@ -42,46 +45,65 @@ def load_onnx_model(model_path):
     return session
 
 
-def onnx_inference(session, input_tensor):
+def onnx_inference(
+    session: ort.InferenceSession, input_tensor: np.ndarray
+) -> np.ndarray:
     input_name = session.get_inputs()[0].name
-    result = session.run(["output_0"], {input_name: input_tensor})
+    result = session.run(["output_0"], {input_name: input_tensor})[0]
+    if not isinstance(result, np.ndarray):
+        raise TypeError("Expected ONNX model output_0 to be a NumPy array")
     return result
 
 
-def create_inference_function(onnx_session):
-    def onnx_inference_function(x):
-        x = np.asarray(x)
-        result_np = onnx_inference(onnx_session, x)
-        result_np = result_np[0]
+def create_inference_function(
+    onnx_session: ort.InferenceSession,
+) -> Callable[[torch.Tensor], torch.Tensor]:
+    """Wrap the ONNX session in the callable interface expected by MONAI inferers."""
+
+    def onnx_inference_function(x: torch.Tensor) -> torch.Tensor:
+        input_array = np.asarray(x)
+        result_np = onnx_inference(onnx_session, input_array)
         result_torch = torch.Tensor(result_np)
         return result_torch
 
     return onnx_inference_function
 
 
-def load_image(image_path):
+def load_image(image_path: str) -> Nifti1Image:
     if not os.path.exists(image_path):
         raise ValueError(f"Image not found at {image_path}")
-    nifti_image = nib.load(image_path)
+    nifti_image = cast(Nifti1Image, nib.load(image_path))
 
     return nifti_image
 
 
-def convert_nifti_to_torch(nifti_image):
+def convert_nifti_to_torch(nifti_image: Nifti1Image) -> torch.Tensor:
+    """Load voxel data into a channel-first 5D tensor expected by the inferer."""
+
     torch_tensor = torch.Tensor(nifti_image.get_fdata())
     torch_tensor = torch_tensor.permute(2, 1, 0)
     torch_tensor = torch_tensor[None, None, :, :, :]
     return torch_tensor
 
 
-def normalize_tensor(tensor, lower_perc=0, upper_perc=99.5):
+def normalize_tensor(
+    tensor: torch.Tensor, lower_perc: float = 0, upper_perc: float = 99.5
+) -> torch.Tensor:
+    """Scale intensities using percentile clipping to match model preprocessing."""
+
     lower_bound = torch.quantile(tensor, lower_perc / 100.0)
     upper_bound = torch.quantile(tensor, upper_perc / 100.0)
     normalized_tensor = (tensor - lower_bound) / (upper_bound - lower_bound)
     return normalized_tensor
 
 
-def run_inference(onnx_session, input_image, patch_size=(96, 96, 96)):
+def run_inference(
+    onnx_session: ort.InferenceSession,
+    input_image: torch.Tensor,
+    patch_size: tuple[int, int, int] = (96, 96, 96),
+) -> torch.Tensor:
+    """Run sliding-window inference so large volumes can be processed patch by patch."""
+
     inferer = SlidingWindowInferer(
         roi_size=patch_size,
         sw_batch_size=1,
@@ -94,10 +116,14 @@ def run_inference(onnx_session, input_image, patch_size=(96, 96, 96)):
 
     onnx_inference_function_1 = create_inference_function(onnx_session)
     output = inferer(inputs=input_image, network=onnx_inference_function_1)
+    if not isinstance(output, torch.Tensor):
+        raise TypeError("Expected sliding window inference to return a torch.Tensor")
     return output
 
 
-def postprocess_output(output):
+def postprocess_output(output: torch.Tensor) -> np.ndarray:
+    """Convert class logits into a uint8 segmentation mask in NIfTI axis order."""
+
     output_thresholded = output.squeeze(dim=0)
     output_thresholded = torch.argmax(output_thresholded, dim=0).int()
     output_thresholded = output_thresholded.permute(2, 1, 0)
@@ -106,12 +132,12 @@ def postprocess_output(output):
     return output_thresholded
 
 
-def save_mask(mask, affine, output_path):
+def save_mask(mask: np.ndarray, affine: np.ndarray, output_path: str) -> None:
     result_image = nib.Nifti1Image(mask, affine)
     nib.save(result_image, output_path)
 
 
-def main():
+def main() -> None:
     args = parse_arguments()
 
     print("ONNX runtime is executed on:", ort.get_device())
