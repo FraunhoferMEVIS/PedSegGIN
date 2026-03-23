@@ -1,6 +1,10 @@
 # PedSegGIN
 
-**Not for clinical use. Research use only.**
+**Not for clinical or commercial use. Research use only.**
+
+This repository includes the inference code and models used in our paper on modality transfer from CT to MRI for pediatric image segmentation. If you use it, please cite our corresponding paper:
+
+*include paper when published*
 
 ## Setting up with uv
 
@@ -14,7 +18,7 @@ uv sync
 This creates a local virtual environment in `.venv` and installs the project in editable mode with its dependencies.
 
 ## Usage
-You need the deep learning model in ONNX format and the input image in NIfTI format. The image has to be resampled to a voxel size of 1.5 x 1.5 x 1.5 mm^3. The script will take care of intensity normalization. The output is an integer label encoded mask in NIfTI format.
+You need the deep learning model in ONNX format and the input image in NIfTI format. The image has to be resampled to a voxel size of 1.5 x 1.5 x 1.5 mm^3 and needs to be in LPS (left-posterior-superior) orientation. The script will take care of intensity normalization. The output is an integer label encoded mask in NIfTI format.
 
 ```
 uv run python -m pedseggin.apply_model --image_path <path_to_image> --model_path <path_to_model> --output_path <output_file_name>
@@ -45,3 +49,12 @@ uv run pytest
 ```
 
 The pytest configuration reports terminal coverage for `pedseggin` and also writes `coverage.xml` for CI integration.
+
+# License
+This project is under a non-commercial license, for details refer to the license file.
+
+# Disclaimer
+The software is not qualified for use as a medical product or as part thereof. It is provided 'as is' without specific verification or validation and without garuantess to implement requested features.
+
+# Contact
+Kai Geissler, Fraunhofer Institute for Digital Medicine MEVIS, Bremen, Germany.
