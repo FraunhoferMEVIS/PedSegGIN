@@ -87,11 +87,13 @@ def test_cli_pipeline_writes_expected_mask(
 
     apply_model.main()
 
-    written_mask = nib.load(output_path).get_fdata().astype(np.uint8)
+    written_image = nib.load(output_path)
+    written_mask = written_image.get_fdata().astype(np.uint8)
     source_image = nib.load(input_image).get_fdata()
     expected_mask = (source_image >= np.median(source_image)).astype(np.uint8)
 
     np.testing.assert_array_equal(written_mask, expected_mask)
+    np.testing.assert_array_equal(written_image.affine, np.eye(4))
 
 
 def test_module_entrypoint_delegates_to_main(
@@ -122,7 +124,22 @@ def test_load_image_raises_for_missing_file(tmp_path: Path) -> None:
     missing_path = Path(tmp_path / "missing_image.nii.gz")
 
     with pytest.raises(ValueError, match="Image not found"):
-        apply_model.load_nifti_image(missing_path)
+        apply_model.load_image_from_disk(missing_path)
+
+
+def test_load_image_returns_model_tensor_and_metadata(input_image: Path) -> None:
+    image_tensor, image_metadata = apply_model.load_image_from_disk(input_image)
+
+    expected_tensor = torch.from_numpy(
+        nib.load(input_image).get_fdata().astype(np.float32)
+    )
+    expected_tensor = expected_tensor.permute(2, 1, 0)[None, None, :, :, :]
+
+    np.testing.assert_array_equal(
+        image_tensor.numpy(),
+        expected_tensor.numpy(),
+    )
+    np.testing.assert_array_equal(image_metadata["affine"], np.eye(4))
 
 
 def test_label_mapping_exposes_expected_organs() -> None:

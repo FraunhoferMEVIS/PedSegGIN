@@ -2,14 +2,14 @@ import argparse
 import ast
 from collections.abc import Callable
 from pathlib import Path
-from typing import cast
+from typing import Any
 
-import nibabel as nib
 import numpy as np
 import onnxruntime as ort
 import torch
+from monai.data import NibabelWriter
 from monai.inferers import SlidingWindowInferer
-from nibabel.nifti1 import Nifti1Image
+from monai.transforms import LoadImage
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -79,24 +79,22 @@ def create_monai_inference_adapter(
     return monai_inference_adapter
 
 
-def load_nifti_image(image_path: Path) -> Nifti1Image:
-    """Load a NIfTI image from disk."""
+def load_image_from_disk(image_path: Path) -> tuple[torch.Tensor, dict[str, Any]]:
+    """Load a NIfTI image from disk with MONAI and return model-ready tensor plus metadata."""
 
     if not image_path.exists():
         raise ValueError(f"Image not found at {image_path}")
-    loaded_image = cast(Nifti1Image, nib.load(image_path))
+    loaded_image, image_metadata = LoadImage(
+        image_only=False,
+        dtype=np.float32,
+        ensure_channel_first=False,
+    )(str(image_path))
 
-    return loaded_image
-
-
-def nifti_to_model_tensor(nifti_image: Nifti1Image) -> torch.Tensor:
-    """Convert voxel data into the channel-first tensor shape expected by the model."""
-
-    voxel_array = np.asarray(nifti_image.get_fdata(), dtype=np.float32)
-    volume_tensor = torch.from_numpy(voxel_array)
+    image_array = np.asarray(loaded_image, dtype=np.float32)
+    volume_tensor = torch.from_numpy(image_array)
     volume_tensor = volume_tensor.permute(2, 1, 0)
     volume_tensor = volume_tensor[None, None, :, :, :]
-    return volume_tensor
+    return volume_tensor, dict(image_metadata)
 
 
 def normalize_intensity_tensor(
@@ -151,12 +149,18 @@ def logits_to_segmentation_mask(logits: torch.Tensor) -> np.ndarray:
 
 
 def save_segmentation_mask(
-    segmentation_mask: np.ndarray, affine_matrix: np.ndarray, output_path: Path
+    segmentation_mask: np.ndarray,
+    image_metadata: dict[str, Any],
+    output_path: Path,
 ) -> None:
     """Write the segmentation mask to a NIfTI file on disk."""
 
-    output_image = nib.Nifti1Image(segmentation_mask, affine_matrix)
-    nib.save(output_image, output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    image_writer = NibabelWriter(output_dtype=np.uint8)
+    image_writer.set_data_array(segmentation_mask, channel_dim=None)
+    image_writer.set_metadata(image_metadata, resample=False)
+    image_writer.write(output_path, verbose=False)
 
 
 def main() -> None:
@@ -169,8 +173,7 @@ def main() -> None:
     inference_session = load_onnx_model(Path(cli_arguments.model_path))
 
     print("Loading input image...")
-    nifti_image = load_nifti_image(Path(cli_arguments.image_path))
-    image_tensor = nifti_to_model_tensor(nifti_image)
+    image_tensor, image_metadata = load_image_from_disk(Path(cli_arguments.image_path))
     normalized_image_tensor = normalize_intensity_tensor(image_tensor)
 
     print("Running inference...")
@@ -184,7 +187,7 @@ def main() -> None:
     segmentation_mask = logits_to_segmentation_mask(model_output)
     save_segmentation_mask(
         segmentation_mask,
-        nifti_image.affine,
+        image_metadata,
         Path(cli_arguments.output_path),
     )
     print(f"Segmentation mask saved to {cli_arguments.output_path}")

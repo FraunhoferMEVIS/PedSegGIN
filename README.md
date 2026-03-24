@@ -18,7 +18,7 @@ uv sync
 This creates a local virtual environment in `.venv` and installs the project in editable mode with its dependencies.
 
 ## Usage
-You need the deep learning model in ONNX format and the input image in NIfTI format. The image has to be resampled to a voxel size of 1.5 x 1.5 x 1.5 mm^3 and needs to be in LPS (left-posterior-superior) orientation. The script will take care of intensity normalization. The output is an integer label encoded mask in NIfTI format.
+You need the deep learning model in ONNX format and the input image in NIfTI format. As we use the MONAI LoadImage class for image loading, other formats should also be supported but were not tested. The image has to be resampled to a voxel size of 1.5 x 1.5 x 1.5 mm^3 and needs to be in LPS (left-posterior-superior) orientation. The script will take care of intensity normalization. The output is an integer label encoded mask in NIfTI format.
 
 ```
 uv run python -m pedseggin.apply_model --image_path <path_to_image> --model_path <path_to_model> --output_path <output_file_name>
