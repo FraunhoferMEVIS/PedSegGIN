@@ -54,7 +54,7 @@ The pytest configuration reports terminal coverage for `pedseggin` and also writ
 This project is under a non-commercial license, for details refer to the license file.
 
 # Disclaimer
-The software is not qualified for use as a medical product or as part thereof. It is provided 'as is' without specific verification or validation and without garuantess to implement requested features.
+The software is not qualified for use as a medical product or as part thereof. It is provided 'as is' without specific verification or validation and without guarantees to implement requested features.
 
 # Contact
 Kai Geissler, Fraunhofer Institute for Digital Medicine MEVIS, Bremen, Germany.
