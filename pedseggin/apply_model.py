@@ -104,8 +104,12 @@ def normalize_intensity_tensor(
 ) -> torch.Tensor:
     """Scale intensities with percentile-based normalization."""
 
-    lower_bound = torch.quantile(image_tensor, lower_percentile / 100.0)
-    upper_bound = torch.quantile(image_tensor, upper_percentile / 100.0)
+    #lower_bound = torch.quantile(image_tensor, lower_percentile / 100.0)
+    #upper_bound = torch.quantile(image_tensor, upper_percentile / 100.0)
+
+    lower_bound = torch.tensor(np.percentile(image_tensor.numpy(), lower_percentile))
+    upper_bound = torch.tensor(np.percentile(image_tensor.numpy(), upper_percentile))
+    
     normalized_tensor = (image_tensor - lower_bound) / (upper_bound - lower_bound)
     return normalized_tensor
 
