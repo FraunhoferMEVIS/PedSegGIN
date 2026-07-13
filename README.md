@@ -4,7 +4,17 @@
 
 This repository includes the inference code and models used in our paper on modality transfer from CT to MRI for pediatric image segmentation. If you use it, please cite our corresponding paper:
 
-*include paper when published*
+```bibtex
+@article{eicke2026paediatric,
+  title={Paediatric thoracal and abdominal organ segmentation in CT and MRI using global intensity non-linear augmentation},
+  author={Marcel Eicke and Kai Geissler and Jasmin Heepe and Markus Benedikt Krueger and Hinrich B. Winther and Ann-Katrin Heymann and Fabian Knörr and Andreas M. Bucher and Jochen Herrmann and Clemens Benoit and Hans-Joachim Mentzel and Andrea Schenk and Wilhelm Wößmann and Diane M. Renz and Bianca Lassen-Schmidt},
+  journal={European Journal of Radiology Artificial Intelligence},
+  pages={100096},
+  year={2026},
+  publisher={Elsevier},
+  doi = {https://doi.org/10.1016/j.ejrai.2026.100096}
+}
+```
 
 ## Setting up with uv
 
